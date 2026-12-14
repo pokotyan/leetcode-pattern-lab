@@ -57,7 +57,7 @@ server.key   server.crt   bundle.pem   id_deploy   id_deploy.pub   jwks.json
 | JWK の `crv` | `P-256` | `P-384` |
 | OID | 1.2.840.10045.3.1.7 | 1.3.132.0.34 |
 
-どれも同じ曲線です。似た名前の **secp256k1**（ビットコインの曲線。第 155 回）は**別物**なので、取り違えると読めません。
+どれも同じ曲線です。似た名前の **secp256k1**（ビットコインの曲線。第 156 回）は**別物**なので、取り違えると読めません。
 
 <Callout type="warn" title="よくある誤解: Ed25519 と X25519 は同じ鍵">
   どちらも Curve25519 という同じ系統の曲線を使うので、名前も長さ（32 バイト）もそっくりです。
@@ -98,7 +98,7 @@ error:03000096:digital envelope routines:do_sigver_init:operation not supported 
 | `EC PRIVATE KEY` | SEC1 ECPrivateKey | EC の秘密鍵だけ | [RFC 5915](https://www.rfc-editor.org/rfc/rfc5915.html) |
 | `PUBLIC KEY` | SubjectPublicKeyInfo（SPKI） | どのアルゴリズムの公開鍵でも | [RFC 5280](https://www.rfc-editor.org/rfc/rfc5280.html#section-4.1) |
 | `RSA PUBLIC KEY` | PKCS#1 RSAPublicKey | RSA の公開鍵だけ | [RFC 8017 A.1.1](https://www.rfc-editor.org/rfc/rfc8017.html#appendix-A.1.1) |
-| `CERTIFICATE` | X.509 Certificate | 公開鍵 + 名前 + CA の署名 | RFC 5280（第 156 回） |
+| `CERTIFICATE` | X.509 Certificate | 公開鍵 + 名前 + CA の署名 | RFC 5280（第 157 回） |
 | `CERTIFICATE REQUEST` | PKCS#10 CSR | 公開鍵 + 名前 + 自分の署名 | [RFC 2986](https://www.rfc-editor.org/rfc/rfc2986.html) |
 | `OPENSSH PRIVATE KEY` | OpenSSH 独自 | SSH の秘密鍵 | [PROTOCOL.key](https://github.com/openssh/openssh-portable/blob/master/PROTOCOL.key) |
 
@@ -289,7 +289,7 @@ $ sed '1d;$d' id_ed25519 | base64 -d | xxd | head -3
 
 ## JWK と PKCS#12
 
-**JWK** は、鍵を JSON で表す形式です（[RFC 7517](https://www.rfc-editor.org/rfc/rfc7517.html)）。第 180 回の JWT の検証で、公開鍵はこの形で配られます。Node で先ほどの EC の鍵を書き出すと、こうなります。
+**JWK** は、鍵を JSON で表す形式です（[RFC 7517](https://www.rfc-editor.org/rfc/rfc7517.html)）。第 181 回の JWT の検証で、公開鍵はこの形で配られます。Node で先ほどの EC の鍵を書き出すと、こうなります。
 
 ```
 $ node -e 'const c=require("crypto"),fs=require("fs");
@@ -416,7 +416,7 @@ $ openssl dgst -sha256 -verify rsa2.pub -signature m.sig m.txt
 Verification failure
 ```
 
-結果は公開鍵の比較と同じですが、**意味が違います**。公開鍵の比較は「この 2 つのファイルは同じ鍵を指している」ことを、手元で静かに確かめるだけです。署名の検証は「**今この瞬間、秘密鍵を持っている誰かが応答した**」ことを示します。後者は、秘密鍵を見せられない相手に対して「持っている」ことを示す手段で、プロトコルが使うのはこちらです。CSR に自分の署名が付いているのも（`openssl req -verify` で `self-signature verify OK`）、TLS の CertificateVerify（第 160 回）も、SSH の公開鍵認証（第 163 回）も同じ考え方です。
+結果は公開鍵の比較と同じですが、**意味が違います**。公開鍵の比較は「この 2 つのファイルは同じ鍵を指している」ことを、手元で静かに確かめるだけです。署名の検証は「**今この瞬間、秘密鍵を持っている誰かが応答した**」ことを示します。後者は、秘密鍵を見せられない相手に対して「持っている」ことを示す手段で、プロトコルが使うのはこちらです。CSR に自分の署名が付いているのも（`openssl req -verify` で `self-signature verify OK`）、TLS の CertificateVerify（第 161 回）も、SSH の公開鍵認証（第 164 回）も同じ考え方です。
 
 秘密鍵を HSM や KMS から取り出せない場合（第 153 回）は、公開鍵をそこから取り出して比べるか、署名を 1 回頼んで検証するかのどちらかになります。
 
@@ -455,7 +455,7 @@ error setting private key
 error:05800074:x509 certificate routines:ossl_x509_check_private_key:key values mismatch
 ```
 
-**中間証明書と取り違える。** 上の `wrong-chain.pem` のように、連結の順番を逆にすると、先頭の中間 CA の証明書と秘密鍵を比べることになり、同じ `key values mismatch` になります。証明書のファイルは**サーバ証明書を先頭に**置きます（チェーンは第 157 回）。
+**中間証明書と取り違える。** 上の `wrong-chain.pem` のように、連結の順番を逆にすると、先頭の中間 CA の証明書と秘密鍵を比べることになり、同じ `key values mismatch` になります。証明書のファイルは**サーバ証明書を先頭に**置きます（チェーンは第 158 回）。
 
 **改行コードと BOM。** Windows で編集したファイルは、行末が CRLF になったり、先頭に BOM（UTF-8 であることを示す 3 バイト `EF BB BF`）が付いたりします。手元で試すと、読めるかどうかは道具によって分かれました。
 
@@ -476,9 +476,9 @@ error:05800074:x509 certificate routines:ossl_x509_check_private_key:key values 
 | 鍵が入る場所 | 「誰の鍵か」を示すもの | 回 |
 | --- | --- | --- |
 | 証明書の SPKI | CA の署名 | 第 138〜140 回 |
-| TLS のサーバの秘密鍵 | 証明書 + CertificateVerify の署名 | 第 160 回 |
+| TLS のサーバの秘密鍵 | 証明書 + CertificateVerify の署名 | 第 161 回 |
 | SSH のホスト鍵・ユーザ鍵 | known_hosts / authorized_keys（fingerprint） | 第 144〜145 回 |
-| JWKS の公開鍵 | TLS で守られた IdP の URL と `kid` | 第 157、160 回 |
+| JWKS の公開鍵 | TLS で守られた IdP の URL と `kid` | 第 158、161 回 |
 
 どの場合も、確かめているのは第 151 回で見たとおり「**この鍵**で署名された」ことだけです。その鍵が本物かどうかは、ペアの確認とは別に、それぞれの仕組みが引き受けています。
 
