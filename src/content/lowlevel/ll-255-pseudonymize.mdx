@@ -16,6 +16,7 @@ topics:
   - k-匿名性
   - 再識別
   - 差分プライバシー / ラプラス機構
+  - 加工の手段の一覧（決定的な暗号化、形式を保つ暗号化など）
 requires:
   - ll-254-law-map
   - ll-148-hash-mac
@@ -533,6 +534,45 @@ def noisy_count(true, eps, sensitivity=1):
 </Callout>
 
 米国の 2020 年国勢調査は、集計結果の保護に差分プライバシーに基づくノイズを使いました。国勢調査局は、2010 年の国勢調査について 9,700 万人分の記録を完全に再構成できたという研究も示しています。ただし同局のページは、2026 年 6 月の改訂で、商務省のノイズ付加を禁じる行政命令に従うための代替手法を検討中であり、ページの情報はもう最新ではないと注記しています（[U.S. Census Bureau: Differential Privacy and the 2020 Census](https://www.census.gov/programs-surveys/decennial-census/decade/2020/planning-management/process/disclosure-avoidance/differential-privacy.html)）。技術として確立していても、使い続けられるかは制度や政策にも左右される例です。
+
+## 加工の手段を並べる
+
+ここまでに出てきた処理に、実務でよく使われる処理を加えて並べます。分かれ目は、**どの列に効くか**です。識別子の列を別の値に置き換える処理は仮名化の道具で、準識別子や値そのものを粗くする処理は匿名化の道具です。
+
+| 処理 | 例 | 効く列 | 鍵や表を持つ側が戻せるか | 同じ人を結び付けられるか |
+| --- | --- | --- | --- | --- |
+| 削除 | メールアドレスの列を消す | 識別子 | 戻せない | できない |
+| 固定値への置き換え | 値を「[EMAIL]」に置き換える | 識別子 | 戻せない | できない |
+| 一部を伏せる | カード番号の下 4 桁だけを残す | 識別子 | 戻せない（残した部分は見える） | 残した部分が手がかりになる |
+| 対応表による置き換え | ランダムな仮 ID を振り、対応表を別に保管する | 識別子 | 表を引けば戻せる | 表を共有する範囲でできる |
+| 鍵付きハッシュ（HMAC） | 実験 1 の HMAC | 識別子 | 計算では戻せないが、候補が少なければ総当たりで戻せる | 鍵を共有する範囲でできる |
+| 決定的な暗号化（AES-SIV） | 同じ入力から同じ暗号文を作る | 識別子 | 復号すれば戻せる | 鍵を共有する範囲でできる |
+| 形式を保つ暗号化（FPE） | 11 桁の電話番号を、別の 11 桁の数字にする | 識別子 | 復号すれば戻せる | 鍵を共有する範囲でできる |
+| 一般化 | 生年月日を 5 年幅に、郵便番号を上 3 桁にする | 準識別子 | 戻せない | 粗くした値の範囲でしか分からない |
+| 抑制 | k が小さい行や特異な値を落とす | 行、準識別子 | 戻せない | — |
+| 日付のずらし | 1 人の日付をすべて同じ日数だけずらす | 準識別子 | ずらした日数（またはそれを決めた鍵）があれば戻せる | 同じ人の日付の間隔は保たれる |
+| ノイズの付加 | 実験 3 の差分プライバシー | 集計値 | 戻せない | — |
+
+表の上半分のうち、対応表と鍵を使う 4 つが仮名化の手段です。HMAC だけが一方向で、決定的な暗号化と形式を保つ暗号化は、鍵があれば復号して元の値に戻せます（決定的な暗号化の方式は [RFC 5297](https://www.rfc-editor.org/rfc/rfc5297.html)）。問い合わせへの対応で本人を確かめるなど、元の値に戻す業務があるなら暗号化を、戻す必要がないなら HMAC を選びます。どれを選んでも、鍵や対応表は削除情報等にあたり、分析の環境とは別の権限で守ります。
+
+形式を保つ暗号化は、桁数や文字の種類が変わると困る古いシステムのための方式です。出力の長さを入力と同じにするため、改ざんを検出する仕組みや初期化ベクトルを持たず、決定的な暗号化より保証が弱くなります。取りうる値の数が少ない入力にも向きません。
+
+匿名加工情報を作るには、上半分の処理だけでは足りません。下半分の処理で準識別子を扱い、そのうえで上半分で使った鍵や対応表を捨てます。
+
+### 製品の例: Google Cloud の Sensitive Data Protection
+
+こうした処理は、クラウドの製品としても提供されています。例として、Google Cloud の Sensitive Data Protection（以前の名前は Cloud DLP）を挙げます。機能は 3 つに分かれます（[Sensitive Data Protection overview](https://docs.cloud.google.com/sensitive-data-protection/docs/sensitive-data-protection-overview)）。
+
+- **見つける**: BigQuery や Cloud Storage などを走査し、メールアドレスや電話番号などの機微な値がどこにあるかを報告する
+- **加工する**: 上の表の処理の大半を、変換の設定として選べる。削除（`RedactConfig`）、置き換え（`ReplaceValueConfig`）、一部を伏せる（`CharacterMaskConfig`）、HMAC-SHA-256（`CryptoHashConfig`）、AES-SIV（`CryptoDeterministicConfig`）、形式を保つ暗号化（`CryptoReplaceFfxFpeConfig`）、一般化（`BucketingConfig` など）、日付のずらし（`DateShiftConfig`）がある（[De-identification transformations reference](https://docs.cloud.google.com/sensitive-data-protection/docs/transformations-reference)）
+- **再識別の危険度を測る**: BigQuery の表について、実験 2 の k-匿名性や l-多様性を計算する
+
+製品によって名前は違いますが、中身はこの回で見た処理と同じです。製品を使う場合も、どの列にどの処理をかけるか、鍵をどこに置き、いつ捨てるかは、作る側が決めます。
+
+<Callout type="warn" title="製品の説明の「元に戻せない」は匿名という意味ではない">
+  Sensitive Data Protection の説明は、鍵付きハッシュの方式を、他の 2 つの暗号化と違って元に戻せない（can't be re-identified）方式としています（[Pseudonymization](https://docs.cloud.google.com/sensitive-data-protection/docs/pseudonymization)）。これは、出力と鍵から計算で逆算できないという意味です。
+  鍵を持つ側は、実験 1 のように候補を並べて同じ計算をすれば元の値を突き止められます。鍵を持っている限り、その値は仮名であって匿名ではありません。
+</Callout>
 
 ## 設計で決めること
 

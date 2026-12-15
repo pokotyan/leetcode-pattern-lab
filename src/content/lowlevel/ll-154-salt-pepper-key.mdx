@@ -186,6 +186,7 @@ alice と bob は同じ PIN にしてあります。結果は次のとおりで�
 <Callout type="warn" title="よくある誤解: HMAC にすれば匿名になる">
   HMAC の鍵を持つ者は、入力の候補を並べて同じ計算をすれば、元の値を突き止められます。メールアドレスや電話番号のように候補を絞り込める入力ではなおさらです。
   鍵を持っている限り、その値は仮名であって匿名ではありません。詳しくは第 255 回で見ます。
+  Google Cloud の Sensitive Data Protection のような仮名化の機能でも、鍵付きハッシュの方式の中身は HMAC-SHA-256 です。説明にある「元に戻せない」は、計算で逆算できないという意味で、鍵を持つ側の総当たりまでは防ぎません（[Pseudonymization](https://docs.cloud.google.com/sensitive-data-protection/docs/pseudonymization)）。個人データを加工する手段の全体と、それぞれが仮名化と匿名化のどちらに使われるかは、第 255 回の「加工の手段を並べる」で一覧にしています。
 </Callout>
 
 <Callout type="note" title="ハッシュにソルトを付けたものは HMAC ではない">
